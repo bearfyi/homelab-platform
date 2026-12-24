@@ -1,0 +1,7 @@
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: ${install_image}
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/vda"

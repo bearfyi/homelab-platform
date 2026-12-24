@@ -1,0 +1,8 @@
+apiVersion: v1alpha1
+kind: StaticHostConfig
+name: ${ip_addr} # IP address (IPv4 or IPv6) to map the hostnames to.
+# List of hostnames to map to the IP address.
+hostnames:
+%{ for hostname in hostnames ~}
+- ${hostname}
+%{ endfor ~}

@@ -1,0 +1,12 @@
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+%{ for ip in nameservers ~}
+- address: ${ip}
+%{ endfor ~}
+
+searchDomains:
+  domains:
+  %{ for domain in dns_domains ~}
+  - ${domain}
+  %{ endfor ~}
