@@ -5,6 +5,9 @@ on:
       - prod
       - staging
 
+permissions:
+  id-token: write
+
 jobs:
   plan:
     name: Plan
