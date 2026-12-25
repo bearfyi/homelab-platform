@@ -1,0 +1,102 @@
+name: Terraform Apply
+on:
+  push:
+    branches:
+      - prod
+      - staging
+
+jobs:
+  get-pre-merge-sha:
+    name: Get Pre-merge SHA
+    runs-on: self-hosted
+    outputs:
+      sha: ${{ steps.get-sha.outputs.sha }}
+    steps:
+      - name: Get SHA
+        id: get-sha
+        run: |
+          sha=$(jq -r '.commits[-2].id' "$GITHUB_EVENT_PATH")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Pre-merge SHA: $sha"
+
+  apply:
+    name: Apply
+    environment: ${{ github.ref_name }}
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.ARM_CLIENT_ID }}
+          tenant-id: ${{ secrets.ARM_TENANT_ID }}
+          subscription-id: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+
+      - name: Download tfvars
+        shell: bash
+        run: |
+          az storage blob download \
+              --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
+              --container-name tfvars \
+              --name ${{ inputs.environment }}.auto.tfvars \
+              --file ${{ inputs.environment }}.auto.tfvars \
+              --auth-mode login
+
+      - name: Terraform Init
+        shell: bash
+        run: |
+          terraform init \
+            -backend-config="storage_account_name=${{ secrets.AZ_STORAGE_ACCOUNT_NAME }}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=${{ inputs.environment }}.terraform.tfstate"
+
+      - name: Check If Plan Exists
+        shell: bash
+        run: |
+          PLAN_EXISTS=$(az storage blob exists \
+            --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
+            --container-name tfplan \
+            --name tfplan-${{ inputs.environment }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
+            --auth-mode login \
+            --query exists \
+            -o tsv)
+          echo "PLAN_EXISTS=$PLAN_EXISTS" >> "$GITHUB_ENV"
+
+      - name: Download Plan
+        if: env.PLAN_EXISTS == 'true'
+        shell: bash
+        run: |
+          az storage blob download \
+            --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
+            --container-name tfplan \
+            --name tfplan-${{ inputs.environment }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
+            --file tfplan-${{ inputs.environment }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
+            --auth-mode login
+
+      - name: Terraform Apply - Existing Plan
+        if: env.PLAN_EXISTS == 'true'
+        shell: bash
+        run: |
+          terraform apply -auto-approve tfplan-${{ inputs.environment }}-${{ needs.get-pre-merge-sha.outputs.sha }}
+
+      - name: Terraform Apply - New Plan
+        if: env.PLAN_EXISTS == 'false'
+        shell: bash
+        run: |
+          terraform apply -auto-approve
+
+      - name: Cleanup Plan Blob
+        if: success() && env.PLAN_EXISTS == 'true'
+        shell: bash
+        run: |
+          az storage blob delete \
+            --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
+            --container-name tfplan \
+            --name tfplan-${{ inputs.environment }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
+            --auth-mode login
