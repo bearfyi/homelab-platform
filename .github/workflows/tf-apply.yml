@@ -44,8 +44,8 @@ jobs:
           az storage blob download \
               --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
               --container-name tfvars \
-              --name ${{ inputs.environment }}.auto.tfvars \
-              --file ${{ inputs.environment }}.auto.tfvars \
+              --name ${{ github.ref_name }}.auto.tfvars \
+              --file ${{ github.ref_name }}.auto.tfvars \
               --auth-mode login
 
       - name: Terraform Init
@@ -54,7 +54,7 @@ jobs:
           terraform init \
             -backend-config="storage_account_name=${{ secrets.AZ_STORAGE_ACCOUNT_NAME }}" \
             -backend-config="container_name=tfstate" \
-            -backend-config="key=${{ inputs.environment }}.terraform.tfstate"
+            -backend-config="key=${{ github.ref_name }}.terraform.tfstate"
 
       - name: Check If Plan Exists
         shell: bash
@@ -62,7 +62,7 @@ jobs:
           PLAN_EXISTS=$(az storage blob exists \
             --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
             --container-name tfplan \
-            --name tfplan-${{ inputs.environment }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
+            --name tfplan-${{ github.ref_name }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
             --auth-mode login \
             --query exists \
             -o tsv)
@@ -75,15 +75,15 @@ jobs:
           az storage blob download \
             --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
             --container-name tfplan \
-            --name tfplan-${{ inputs.environment }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
-            --file tfplan-${{ inputs.environment }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
+            --name tfplan-${{ github.ref_name }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
+            --file tfplan-${{ github.ref_name }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
             --auth-mode login
 
       - name: Terraform Apply - Existing Plan
         if: env.PLAN_EXISTS == 'true'
         shell: bash
         run: |
-          terraform apply -auto-approve tfplan-${{ inputs.environment }}-${{ needs.get-pre-merge-sha.outputs.sha }}
+          terraform apply -auto-approve tfplan-${{ github.ref_name }}-${{ needs.get-pre-merge-sha.outputs.sha }}
 
       - name: Terraform Apply - New Plan
         if: env.PLAN_EXISTS == 'false'
@@ -98,5 +98,5 @@ jobs:
           az storage blob delete \
             --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
             --container-name tfplan \
-            --name tfplan-${{ inputs.environment }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
+            --name tfplan-${{ github.ref_name }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
             --auth-mode login

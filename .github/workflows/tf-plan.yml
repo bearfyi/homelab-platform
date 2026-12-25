@@ -31,8 +31,8 @@ jobs:
           az storage blob download \
               --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
               --container-name tfvars \
-              --name ${{ inputs.environment }}.auto.tfvars \
-              --file ${{ inputs.environment }}.auto.tfvars \
+              --name ${{ github.base_ref }}.auto.tfvars \
+              --file ${{ github.base_ref }}.auto.tfvars \
               --auth-mode login
 
       - name: Terraform Init
@@ -41,12 +41,12 @@ jobs:
           terraform init \
             -backend-config="storage_account_name=${{ secrets.AZ_STORAGE_ACCOUNT_NAME }}" \
             -backend-config="container_name=tfstate" \
-            -backend-config="key=${{ inputs.environment }}.terraform.tfstate"
+            -backend-config="key=${{ github.base_ref }}.terraform.tfstate"
 
       - name: Terraform Plan
         shell: bash
         run: |
-          terraform plan -out=tfplan-${{ inputs.environment }}-${{ inputs.sha }}
+          terraform plan -out=tfplan-${{ github.base_ref }}-${{ inputs.sha }}
 
       - name: Upload Plan
         shell: bash
@@ -54,6 +54,6 @@ jobs:
           az storage blob upload \
             --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
             --container-name tfplan \
-            --name tfplan-${{ inputs.environment }}-${{ inputs.sha }} \
-            --file tfplan-${{ inputs.environment }}-${{ inputs.sha }} \
+            --name tfplan-${{ github.base_ref }}-${{ inputs.sha }} \
+            --file tfplan-${{ github.base_ref }}-${{ inputs.sha }} \
             --auth-mode login
