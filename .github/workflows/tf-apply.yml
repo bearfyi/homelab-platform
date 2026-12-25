@@ -5,6 +5,9 @@ on:
       - prod
       - staging
 
+permissions:
+  id-token: write
+
 jobs:
   get-pre-merge-sha:
     name: Get Pre-merge SHA
@@ -23,6 +26,8 @@ jobs:
     name: Apply
     environment: ${{ github.ref_name }}
     runs-on: self-hosted
+    env:
+      ARM_USE_AZUREAD: "true"
     steps:
       - uses: actions/checkout@v4
 
