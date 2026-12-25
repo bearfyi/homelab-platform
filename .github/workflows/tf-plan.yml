@@ -6,7 +6,8 @@ on:
       - staging
 
 permissions:
-  contents: write
+  contents: read
+  packages: read
   id-token: write
 
 jobs:
