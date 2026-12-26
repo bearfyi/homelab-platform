@@ -26,6 +26,7 @@ jobs:
 
   apply:
     name: Apply
+    needs: get-pre-merge-sha
     environment: ${{ github.ref_name }}
     runs-on: self-hosted
     env:
