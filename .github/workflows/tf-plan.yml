@@ -17,6 +17,7 @@ jobs:
     runs-on: self-hosted
     env:
       ARM_USE_AZUREAD: "true"
+      GIT_DEFAULT_HASH: sha256
     steps:
       - uses: actions/checkout@v7
 
