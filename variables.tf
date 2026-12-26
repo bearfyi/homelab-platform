@@ -6,7 +6,6 @@ variable "environment" {
 variable "site_name" {
   type = string
   description = "Prefix value for VM and cluster name(s)"
-  sensitive = true
 }
 
 variable "akv_name" {
