@@ -100,12 +100,32 @@ jobs:
         run: |
           terraform apply -auto-approve
 
-      - name: Cleanup Plan Blob
-        if: success() && env.PLAN_EXISTS == 'true'
+      - name: Cleanup Plan Blobs
+        if: success()
         shell: bash
         run: |
-          az storage blob delete \
+          prefix="tfplan-${GITHUB_REF_NAME}-"
+
+          echo "Cleaning up plans with prefix: $prefix"
+
+          blobs=$(az storage blob list \
             --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
             --container-name tfplan \
-            --name tfplan-${{ github.ref_name }}-${{ needs.get-pre-merge-sha.outputs.sha }} \
-            --auth-mode login
+            --auth-mode login \
+            --query "[?starts_with(name, '$prefix')].name" \
+            -o tsv)
+
+          if [[ -z "$blobs" ]]; then
+            echo "No plans found to clean up."
+            exit 0
+          fi
+
+          while IFS= read -r blob; do
+            echo "Deleting $blob"
+
+            az storage blob delete \
+              --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
+              --container-name tfplan \
+              --name "$blob" \
+              --auth-mode login
+          done <<< "$blobs"
