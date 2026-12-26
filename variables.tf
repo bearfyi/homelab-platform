@@ -6,6 +6,7 @@ variable "environment" {
 variable "site_name" {
   type = string
   description = "Prefix value for VM and cluster name(s)"
+  sensitive = true
 }
 
 variable "akv_name" {
@@ -47,6 +48,7 @@ variable "pve_nodes" {
       init = string
     })
   }))
+  sensitive = true
 }
 
 variable "talos_nodes" {
@@ -57,6 +59,7 @@ variable "talos_nodes" {
     disk_gb = optional(number, 64)
     role = string
   }))
+  sensitive = true
 
   validation {
     condition     = alltrue([for node in var.talos_nodes : node.role == "worker" || node.role == "control-plane"])
@@ -66,8 +69,10 @@ variable "talos_nodes" {
 
 variable "talos_version" {
   type = string
+  sensitive = true
 }
 
 variable "talos_iso_filename" {
   type = string
+  sensitive = true
 }
