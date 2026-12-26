@@ -54,7 +54,7 @@ jobs:
       - name: Terraform Plan
         shell: bash
         run: |
-          terraform plan -out=tfplan-${{ github.base_ref }}-${{ inputs.sha }}
+          terraform plan -out=tfplan-${{ github.base_ref }}-${{ github.event.pull_request.head.sha }}
 
       - name: Upload Plan
         shell: bash
@@ -62,6 +62,6 @@ jobs:
           az storage blob upload \
             --account-name ${{ secrets.AZ_STORAGE_ACCOUNT_NAME }} \
             --container-name tfplan \
-            --name tfplan-${{ github.base_ref }}-${{ inputs.sha }} \
-            --file tfplan-${{ github.base_ref }}-${{ inputs.sha }} \
+            --name tfplan-${{ github.base_ref }}-${{ github.event.pull_request.head.sha }} \
+            --file tfplan-${{ github.base_ref }}-${{ github.event.pull_request.head.sha }} \
             --auth-mode login
