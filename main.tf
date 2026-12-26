@@ -112,7 +112,7 @@ resource "azurerm_key_vault_secret" "kubeconfig" {
 
 resource "azurerm_key_vault_secret" "clientcreds" {
   name         = "clientcreds"
-  value        = replace(jsonencode(module.talos_cluster.client_credentials), "\n", "")
+  value        = jsonencode(module.talos_cluster.client_credentials)
   content_type = "application/json"
   key_vault_id = data.azurerm_key_vault.this.id
 }
