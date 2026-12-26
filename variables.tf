@@ -59,7 +59,6 @@ variable "talos_nodes" {
     disk_gb = optional(number, 64)
     role = string
   }))
-  sensitive = true
 
   validation {
     condition     = alltrue([for node in var.talos_nodes : node.role == "worker" || node.role == "control-plane"])
